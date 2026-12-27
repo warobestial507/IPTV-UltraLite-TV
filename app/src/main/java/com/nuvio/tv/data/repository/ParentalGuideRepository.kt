@@ -26,7 +26,7 @@ class ParentalGuideRepository @Inject constructor(
     private val cache = ConcurrentHashMap<String, ParentalGuideResult>()
 
     suspend fun getParentalGuide(imdbId: String): ParentalGuideResult? {
-        if (!imdbId.startsWith("tt")) return null
+        if (!imdbId.matches(Regex("tt[0-9]+"))) return null
 
         cache[imdbId]?.let { return it }
 
@@ -35,11 +35,15 @@ class ParentalGuideRepository @Inject constructor(
             if (response.isSuccessful && !response.body()?.parentsGuide.isNullOrEmpty()) {
                 val categories = response.body()!!.parentsGuide!!
                 val result = mapToResult(categories)
+                if (cache.size >= 256) cache.clear()
                 cache[imdbId] = result
                 result
             } else {
+                Log.w("ParentalGuide", "No parental guide returned (HTTP ${response.code()})")
                 null
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.e("ParentalGuide", "Failed to fetch parental guide for $imdbId", e)
             null

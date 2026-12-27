@@ -617,6 +617,8 @@ class PlayerRuntimeController(
     internal var skipChaptersComputedForDuration: Long = 0L
     internal var skipIntroEnabled: Boolean = true
     internal var parentalGuideEnabled: Boolean = false
+    internal var parentalGuideFetchKey: String? = null
+    internal var parentalGuideFetchJob: kotlinx.coroutines.Job? = null
     internal var autoSkipSegmentTypes: Set<AutoSkipSegmentType> = emptySet()
     internal var playerSettingsInitialized: Boolean = false
     internal var skipIntroFetchedKey: String? = null

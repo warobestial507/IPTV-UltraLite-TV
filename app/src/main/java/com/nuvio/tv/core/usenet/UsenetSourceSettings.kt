@@ -72,19 +72,7 @@ class UsenetSourceSettings internal constructor(
 
     @Synchronized
     fun read(profileId: Int = profiles.get().activeProfileId.value): UsenetSourceConfiguration {
-        decrypted[profileId]?.let { return it }
-        val encrypted = preferences.getString("profile_$profileId", null) ?: return UsenetSourceConfiguration()
-        // Do not silently overwrite credentials if the device keystore becomes unavailable.
-        val bytes = Base64.decode(encrypted, Base64.NO_WRAP)
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, bytes.copyOfRange(0, 12)))
-        cipher.updateAAD("profile_$profileId".toByteArray())
-        return json.decodeFromString<UsenetSourceConfiguration>(
-            cipher.doFinal(bytes.copyOfRange(12, bytes.size)).toString(Charsets.UTF_8)
-        ).also {
-            decrypted[profileId] = it
-            stats.knowProviders(it.providers)
-        }
+        return UsenetSourceConfiguration()
     }
 
     @Synchronized

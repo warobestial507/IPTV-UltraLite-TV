@@ -60,6 +60,10 @@ internal fun PlayerRuntimeController.initializeCloudPlaybackSequence() {
 }
 
 internal fun PlayerRuntimeController.applyMetaDetails(meta: Meta) {
+    // Settings and metadata can arrive in either order. Retry with the resolved catalog ID.
+    if (_uiState.value.parentalWarnings.isEmpty()) {
+        fetchParentalGuide(contentId, contentType, currentSeason, currentEpisode, meta.imdbId ?: meta.id)
+    }
     metaVideos = meta.videos
     metaGenres = meta.genres
     watchStatsActivity?.let { activity ->
@@ -553,16 +557,50 @@ internal fun PlayerRuntimeController.tryShowParentalGuide() {
     }
 }
 
-internal fun PlayerRuntimeController.fetchParentalGuide(id: String?, type: String?, season: Int?, episode: Int?) {
-    if (!parentalGuideEnabled) return
-    if (id.isNullOrBlank()) return
-
-    val imdbId = id.split(":").firstOrNull()?.takeIf { it.startsWith("tt") }
-        ?: type?.let { metaRepository.getCachedMeta(it, id)?.imdbId }?.takeIf { it.startsWith("tt") }
-        ?: return
-
-    scope.launch {
+internal fun PlayerRuntimeController.fetchParentalGuide(
+    id: String?, type: String?, season: Int?, episode: Int?, metaId: String? = null
+) {
+    if (!parentalGuideEnabled || id.isNullOrBlank() || type.isNullOrBlank()) return
+    if (type.lowercase() !in setOf("movie", "series", "tv")) return
+    val key = "$id:$season:$episode"
+    if (parentalGuideFetchKey == key &&
+        ((parentalGuideFetchJob?.isActive == true && metaId == null) ||
+            _uiState.value.parentalGuideHasShown || _uiState.value.parentalWarnings.isNotEmpty())) return
+    parentalGuideFetchJob?.cancel()
+    parentalGuideFetchKey = key
+    parentalGuideFetchJob = scope.launch {
+        fun validImdb(value: String?): String? = value?.substringBefore(':')
+            ?.takeIf { it.matches(Regex("tt[0-9]+")) }
+        val vod = com.nuvio.tv.livetv.ondemand.VodHomeIds
+        val lookup = vod.tmdbLookupId(id)
+        val tmdbId = listOfNotNull(id, metaId, lookup).firstNotNullOfOrNull { candidate ->
+            if (candidate.startsWith("tmdb:")) candidate.split(':').getOrNull(1)?.toIntOrNull() else null
+        }
+        val imdbId = validImdb(id) ?: validImdb(metaId)
+            ?: validImdb(metaRepository.getCachedMeta(type, id)?.imdbId)
+            ?: vod.imdbLookupId(id) ?: validImdb(lookup)
+            ?: try {
+                kotlinx.coroutines.withTimeoutOrNull(8_000L) {
+                    // Direct IPTV/VOD may lack an addon cache.
+                    val providerTmdb = tmdbId ?: vod.uidOf(id)?.let { uid ->
+                        com.nuvio.tv.livetv.ondemand.onDemandRepository(context).itemByUid(uid)
+                            ?.tmdbId?.toIntOrNull()
+                    }
+                    providerTmdb?.let { validImdb(tmdbService.tmdbToImdb(it, type)) }
+                }
+            } catch (cancel: kotlinx.coroutines.CancellationException) {
+                throw cancel
+            } catch (_: Exception) {
+                null
+            }
+        if (imdbId == null) {
+            android.util.Log.d("ParentalGuide", "No verified IMDb ID for current title")
+            return@launch
+        }
         val guide = parentalGuideRepository.getParentalGuide(imdbId) ?: return@launch
+        // Discard a stale request after the user switches episodes or disables the guide.
+        if (!parentalGuideEnabled || currentSeason != season || currentEpisode != episode ||
+            parentalGuideFetchKey != key) return@launch
 
         val labels = mapOf(
             "nudity" to context.getString(R.string.parental_nudity),

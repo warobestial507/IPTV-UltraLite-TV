@@ -588,30 +588,7 @@ class StreamScreenViewModel @Inject constructor(
                     contentKey = streamCacheKey,
                     maxAgeMs = playerSettings.streamReuseLastLinkCacheHours * 60L * 60L * 1000L
                 )
-                // A Usenet release opens again like a chosen result, with today's providers, unless
-                // it has failed since or no provider is enabled; the list then shows as usual.
-                val cachedUsenet = cached?.nzbUrl?.let { nzbUrl ->
-                    val sources = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                        runCatching { usenetSourceSettings.read() }.getOrNull()
-                    }
-                    sources?.let { config ->
-                        com.nuvio.tv.core.usenet.BuiltInUsenetService.restoredStream(nzbUrl, cached.streamName,
-                            cached.releaseTitle, cached.videoSize, cached.publishedAt, config,
-                            series = !contentType.equals("movie", ignoreCase = true))
-                            ?.copy(usenetSeason = cached.usenetSeason, usenetEpisode = cached.usenetEpisode)?.also { restored ->
-                            // No search lists it: its download and playback count for the indexer its link names.
-                            com.nuvio.tv.core.usenet.BuiltInUsenetService.keptLinkIndexer(nzbUrl, config)?.let { indexer ->
-                                com.nuvio.tv.core.usenet.UsenetSourceStats.get(context).remember(listOfNotNull(restored.nzbUrl),
-                                    indexer.id, com.nuvio.tv.core.usenet.contentKindOf(contentType))
-                            }
-                        }
-                    }?.takeUnless { com.nuvio.tv.core.usenet.UnplayableReleases.get(context).contains(it) }
-                }
-                if (cachedUsenet != null) {
-                    autoPlayHandledForSession = true
-                    resolvedAutoPlayTarget = true
-                    updateUiStateIfChanged { it.copy(autoPlayStream = cachedUsenet, showDirectAutoPlayOverlay = true) }
-                } else if (cached != null && cached.nzbUrl == null) {
+                if (cached != null && cached.nzbUrl == null) {
                     autoPlayHandledForSession = true
                     resolvedAutoPlayTarget = true
                     val isCachedTorrent = cached.infoHash != null && cached.url.isNullOrBlank()

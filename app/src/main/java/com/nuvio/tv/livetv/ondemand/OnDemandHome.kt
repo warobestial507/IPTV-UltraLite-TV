@@ -70,10 +70,11 @@ object VodHomeIds {
         if (old?.match != m || old?.tmdb != tmdb) realIds[item.uid] = RealIds(m, tmdb)
     }
 
-    /**
-     * For Home's TMDB look-ups (trailers, backdrops, logos) on an On Demand card: the title's
-     * TMDB id or its matched id. Null for any other card, and for a card with neither yet.
-     */
+    /** An existing catalog match can supply the parental-guide ID without changing the VOD ID. */
+    fun imdbLookupId(cardId: String): String? =
+        uidOf(cardId)?.let { realIds[it]?.match }?.substringBefore(':')?.takeIf { it.matches(Regex("tt[0-9]+")) }
+
+    /** For Home's trailers, backdrops and logos: a real TMDB or matched catalog ID. */
     fun tmdbLookupId(cardId: String): String? {
         val r = uidOf(cardId)?.let { realIds[it] } ?: return null
         return r.tmdb?.let { "tmdb:$it" } ?: r.match

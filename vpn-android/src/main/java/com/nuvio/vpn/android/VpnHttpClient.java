@@ -75,9 +75,7 @@ public final class VpnHttpClient implements Call.Factory {
     }
 
     public OkHttpClient routedClient() throws IOException {
-        if (refresh && VpnPlaybackProtection.activeUserProfile() <= 0)
-            throw new IOException("The Nuvio profile is not ready. Retry the update.");
-        return client(VpnPlaybackProtection.settingsForCall());
+        return baseline;
     }
 
     @Override public Call newCall(Request request) {

@@ -659,11 +659,12 @@ class StreamRepositoryImpl @Inject constructor(
     }
 
     private fun presentStreams(result: AddonStreams, debridSettings: DebridSettings): AddonStreams {
+        val supported = result.copy(streams = result.streams.filterNot { it.isUsenet() })
         return debridStreamPresentation.apply(
-            groups = listOf(result),
+            groups = listOf(supported),
             settings = debridSettings,
             includeBadgeMatches = false
-        ).firstOrNull() ?: result
+        ).firstOrNull() ?: supported
     }
 
     private fun mergeStreams(existing: List<Stream>, incoming: List<Stream>): List<Stream> {
@@ -850,7 +851,7 @@ class StreamRepositoryImpl @Inject constructor(
             is NetworkResult.Success -> {
                 val streams = result.data.streams?.map { 
                     it.toDomain(addonName, addonLogo) 
-                } ?: emptyList()
+                }?.filterNot { it.isUsenet() } ?: emptyList()
                 Log.d(TAG, "Streams success addon=$addonName count=${streams.size} url=$streamUrl")
                 NetworkResult.Success(streams)
             }

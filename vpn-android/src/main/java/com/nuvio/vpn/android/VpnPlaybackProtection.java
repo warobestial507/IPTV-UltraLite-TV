@@ -143,13 +143,7 @@ public final class VpnPlaybackProtection {
 
     static synchronized void initialize(Context context) {
         application = context.getApplicationContext();
-        if (application instanceof Application && observedApplication != application) {
-            if (observedApplication != null) observedApplication.unregisterActivityLifecycleCallbacks(foregroundObserver);
-            foregroundHost = new WeakReference<>(null);
-            observedApplication = (Application) application;
-            observedApplication.registerActivityLifecycleCallbacks(foregroundObserver);
-        }
-        worker.execute(() -> { try { settings(); } catch (IOException ignored) { } });
+        cachedSettings = VpnPreferences.defaults();
     }
 
     private static boolean hasForegroundHost() {
@@ -160,21 +154,7 @@ public final class VpnPlaybackProtection {
     /** Full app starts when the host is visible, rather than waiting for media.
      * Passive startup/resume never reopens consent after an Android denial or revocation.
      * Only an explicit VPN settings action may request new consent here. */
-    static void requestAutomaticAppWide(boolean mayRequestConsent) {
-        worker.execute(() -> {
-            CompletableFuture<Void> result = new CompletableFuture<>();
-            try {
-                if (profilesRestoring || activeUserProfile <= 0 || !hasForegroundHost()) return;
-                VpnPreferences preferences = settings();
-                if (preferences.getMode() != ProtectionMode.APP_WIDE || preferences.getSelectedProfileId() == null) return;
-                Context app = application();
-                if (!mayRequestConsent && android.net.VpnService.prepare(app) != null) return;
-                requestTunnel(app, preferences, result, mayRequestConsent, true);
-            } catch (Exception | LinkageError failure) {
-                result.completeExceptionally(prepareFailure(failure, "Full app VPN protection could not start. Check VPN settings."));
-            }
-        });
-    }
+    static void requestAutomaticAppWide(boolean mayRequestConsent) { /* UltraLite: no integrated VPN. */ }
 
     public static int activeUserProfile() { return activeUserProfile; }
 
@@ -183,12 +163,9 @@ public final class VpnPlaybackProtection {
         synchronized (AndroidVpnSettings.LOCK) {
             if (id <= 0 || activeUserProfile == id) return;
             activeUserProfile = id;
-            cachedSettings = null;
+            cachedSettings = VpnPreferences.defaults();
         }
-        Context app = application;
-        if (app != null) {
-            VpnConnectionService.userProfileChanged(app);
-        }
+        publishSelectionChange();
     }
 
     public static void removeUserProfile(int id) throws IOException {
@@ -200,16 +177,10 @@ public final class VpnPlaybackProtection {
     }
 
     static synchronized VpnPreferences settings() throws IOException {
-        if (application == null) throw new IOException("VPN settings are unavailable.");
-        VpnPreferences value = new AndroidVpnSettings(application).read();
-        cachedSettings = value;
-        return value;
+        return VpnPreferences.defaults();
     }
     static VpnPreferences settingsForCall() throws IOException {
-        if (Looper.myLooper() != Looper.getMainLooper()) return settings();
-        VpnPreferences value = cachedSettings;
-        if (value == null) throw new IOException("VPN settings are not ready.");
-        return value;
+        return VpnPreferences.defaults();
     }
     // Observability must never make a main-thread settings-file read or start a VPN request.
     static VpnPreferences cachedSettingsForDiagnostics() { return cachedSettings; }
@@ -304,33 +275,8 @@ public final class VpnPlaybackProtection {
     }
 
     static void beforeRequest(String source, java.util.function.BooleanSupplier cancelled, boolean mayRequestConsent) throws IOException {
-        Context app = application;
-        if (app == null) throw new IOException("VPN settings are unavailable. Playback was not started.");
-        if (Looper.myLooper() == Looper.getMainLooper()) throw new IOException("Playback network requests require a worker thread.");
-        CompletableFuture<Void> request = prepare(app, source, mayRequestConsent);
-        long deadline = SystemClock.elapsedRealtime() + 65000;
-        try {
-            while (true) {
-                if (cancelled.getAsBoolean()) { request.cancel(false); throw new IOException("Playback request was cancelled."); }
-                if (SystemClock.elapsedRealtime() >= deadline) throw new java.util.concurrent.TimeoutException();
-                try { request.get(250, TimeUnit.MILLISECONDS); return; }
-                catch (java.util.concurrent.TimeoutException waiting) { }
-            }
-        }
-        catch (InterruptedException interrupted) {
-            request.cancel(false);
-            Thread.currentThread().interrupt();
-            throw new IOException("Playback request was cancelled.");
-        } catch (java.util.concurrent.ExecutionException failure) {
-            // The reason worked out when the request failed, instead of one message for every cause.
-            Throwable cause = failure.getCause();
-            String message = cause == null ? null : cause.getMessage();
-            throw new IOException(message != null && !message.isEmpty()
-                    ? message : "VPN protection could not be verified. Playback was not started.");
-        } catch (java.util.concurrent.TimeoutException failure) {
-            request.cancel(false);
-            throw new IOException("VPN connection timed out. Playback was not started.");
-        }
+        if (cancelled.getAsBoolean()) throw new IOException("Playback request was cancelled.");
+        // The app has no integrated VPN; respect Android's normal network route.
     }
 
     static boolean hasRequest(String token) {
@@ -340,18 +286,7 @@ public final class VpnPlaybackProtection {
 
     /** Native HTTP/HTTPS players use a local proxy; its WireGuard side stays idle until HTTP arrives. */
     public static CompletableFuture<NativeProxy> proxyForNativePlayer(Context context) {
-        CompletableFuture<NativeProxy> result = new CompletableFuture<>();
-        Context app = context.getApplicationContext();
-        worker.execute(() -> {
-            if (result.isDone()) return;
-            try {
-                if (profilesRestoring) throw new IOException("VPN profiles are being restored.");
-                VpnPreferences settings = settings();
-                if (!settings.getMode().isPlaybackScoped()) { result.complete(null); return; }
-                proxyReady(new ProxyRequest(app, settings.getSelectedProfileId(), settings.getMode(), result));
-            } catch (Exception failure) { result.completeExceptionally(prepareFailure(failure, "HTTP playback protection could not be prepared.")); }
-        });
-        return result;
+        return CompletableFuture.completedFuture(null);
     }
 
     public static final class NativeProxy implements AutoCloseable {
@@ -427,33 +362,7 @@ public final class VpnPlaybackProtection {
     }
 
     private static CompletableFuture<Void> prepare(Context context, String source, boolean mayRequestConsent) {
-        CompletableFuture<Void> result = new CompletableFuture<>();
-        Context app = context.getApplicationContext();
-        worker.execute(() -> {
-            try {
-                if (profilesRestoring) throw new IOException("VPN profiles are being restored.");
-                VpnPreferences settings = settings();
-                if (settings.getMode() == ProtectionMode.OFF) { result.complete(null); return; }
-                URI uri = source == null ? null : new URI(source);
-                String scheme = uri == null ? null : uri.getScheme();
-                boolean remote = scheme != null && !"file".equalsIgnoreCase(scheme)
-                        && !"content".equalsIgnoreCase(scheme) && !"asset".equalsIgnoreCase(scheme);
-                if (!remote
-                        || (settings.getMode() == ProtectionMode.HTTP_ONLY && !"http".equalsIgnoreCase(scheme))) {
-                    result.complete(null);
-                    return;
-                }
-                if (settings.getMode().isPlaybackScoped()) {
-                    StreamRoutePolicy.Route route = playbackRoute(uri, settings.getMode());
-                    if (route == StreamRoutePolicy.Route.DIRECT) { result.complete(null); return; }
-                    if (route == StreamRoutePolicy.Route.BLOCK) throw new IOException("Unsupported protected stream address.");
-                }
-                requestTunnel(app, settings, result, mayRequestConsent, false);
-            } catch (Exception | LinkageError failure) {
-                result.completeExceptionally(prepareFailure(failure, "VPN protection could not be prepared. Check your selected profile and scope."));
-            }
-        });
-        return result;
+        return CompletableFuture.completedFuture(null);
     }
 
     /** Runs on the playback actor for both media demand and foreground Full app startup. */

@@ -1338,8 +1338,8 @@ open class MainActivity : ComponentActivity(), com.nuvio.tv.remote.RemoteInputOw
                     // so the menus' wiring is unchanged; nothing opens a sub-list any more.)
                     var liveTvGroupOpen by remember { mutableStateOf(false) }
                     var sidebarOpenNow by remember { mutableStateOf(false) }
-                    val videosEnabled = com.nuvio.tv.mediaextras.VIDEOS_AVAILABLE && liveTvSettingsNow.videosEnabled
-                    val musicEnabled = liveTvSettingsNow.musicEnabled
+                    val videosEnabled = false
+                    val musicEnabled = false
                     val rootRoutes = remember(discoverLocation, liveTvInSidebar, onDemandInSidebar, recordingsFromGuide, videosEnabled, musicEnabled) {
                         buildSet {
                             add(Screen.Home.route)
@@ -1504,9 +1504,7 @@ open class MainActivity : ComponentActivity(), com.nuvio.tv.remote.RemoteInputOw
                         }
                         Box(modifier = Modifier.fillMaxSize()) {
                             CompositionLocalProvider(
-                                LocalMediaAccess provides if (videosEnabled || musicEnabled) {
-                                    rememberMediaAccess(activeProfileId, liveTvSettingsNow, actualRoute, navController)
-                                } else null,
+                                LocalMediaAccess provides null,
                                 LocalNavViewModelStoreOwner provides navViewModelStoreOwner,
                                 com.nuvio.tv.livetv.ui.LocalSideMenuFit provides liveTvSettingsNow.sideMenuFit
                             ) {
@@ -1810,7 +1808,6 @@ open class MainActivity : ComponentActivity(), com.nuvio.tv.remote.RemoteInputOw
 
     private fun captureDeepLinkIntent(intent: Intent?) {
         // A VPN profile file opened from a file manager: Settings › VPN imports it.
-        if (com.nuvio.tv.ui.screens.settings.VpnOpenedFile.offer(this, intent)) return
         val url = intent?.dataString?.trim()?.takeIf(String::isNotBlank) ?: return
         pendingDeepLinkUrl.value = url
     }
@@ -1890,7 +1887,6 @@ open class MainActivity : ComponentActivity(), com.nuvio.tv.remote.RemoteInputOw
     }
 
     private fun startForegroundServices() {
-        startupSyncService.get().startPeriodicSurfacePulls()
         // Live TV fork: make sure the launcher rows exist once the app has loaded its channels.
         runCatching { com.nuvio.tv.livetv.home.LiveTvLauncherRows.refresh(applicationContext, afterMs = 6000) }
     }

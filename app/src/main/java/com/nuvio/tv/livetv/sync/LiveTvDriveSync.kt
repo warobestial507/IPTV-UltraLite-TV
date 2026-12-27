@@ -132,8 +132,8 @@ class LiveTvDriveSync @Inject constructor(
         }
 
     private fun loadState() = DriveSyncState(
-        available = clientId.isNotBlank() && clientSecret.isNotBlank(),
-        connected = store.getString(KEY_REFRESH, null) != null,
+        available = false,
+        connected = false,
         email = store.getString(KEY_EMAIL, null),
         autoSync = store.getBoolean(KEY_AUTO, true),
         lastSyncMs = store.getLong(KEY_LAST_SYNC, 0L)
@@ -144,21 +144,12 @@ class LiveTvDriveSync @Inject constructor(
     fun start() {
         if (started) return
         started = true
-        scope.launch {
-            if (_state.value.connected && _state.value.autoSync) pull(force = false)
-        }
         // Portable setup (including native VPN storage), not watch history/download status.
         // The restore prompt warns when the saved copy predates those local setup changes.
         scope.launch {
             prefs.changes.drop(1).collect {
                 val now = System.currentTimeMillis()
                 if (!applying && now - appliedAtMs > 20_000) store.edit().putLong(KEY_LOCAL_CHANGED_AT, now).apply()
-            }
-        }
-        scope.launch {
-            prefs.changes.drop(1).debounce(8_000).collect {
-                val s = _state.value
-                if (s.connected && s.autoSync && !applying) push(force = false)
             }
         }
     }

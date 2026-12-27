@@ -461,59 +461,7 @@ class UsenetSidecar private constructor(private val context: Context) {
     }
 
     private fun start(trace: UsenetStartupDiagnostics.Trace? = null) {
-        idleStop?.cancel(); idleStop = null
-        val cfg = UsenetSettings.read(context)
-        // A settings change must not restart the engine underneath the playing
-        // source while its replacement is still being prepared. Apply the new
-        // runtime memory target once no session owns this process.
-        if (process?.let(::isRunning) == true && endpoint != null &&
-            (processProfile == cfg.profile || sessionId != null)) {
-            trace?.mark("sidecar_reused")
-            return
-        }
-        trace?.mark("sidecar_starting")
-        stopLocked()
-        val binary = File(context.applicationInfo.nativeLibraryDir, ENGINE_BINARY)
-        if (!binary.canExecute()) throw UsenetPreparationException(context.getString(R.string.usenet_engine_missing), UsenetPreparationException.Scope.ENGINE)
-        val secret = ByteArray(32).also { SecureRandom().nextBytes(it) }
-            .joinToString("") { "%02x".format(it) }
-        // Go defaults to MADV_FREE on Android (MADV_DONTNEED only for GOOS=linux),
-        // so memory the engine returns after a session stays in its RSS until the
-        // kernel is under pressure. GODEBUG is read before main, hence set here.
-        val child = ProcessBuilder(binary.absolutePath)
-            .apply { environment()["GODEBUG"] = "madvdontneed=1" }
-            .start()
-        trace?.mark("sidecar_spawned")
-        process = child
-        processProfile = cfg.profile
-        startupReader.execute { drainQuietly(child.errorStream) }
-        val bootstrap = JSONObject().apply {
-            put("token", secret)
-            put("nzbCacheDir", File(context.cacheDir, "usenet-nzb").absolutePath)
-            put("memoryMiB", memoryTargetMiB(cfg.profile))
-            // Go cannot consistently locate Android's APEX trust store across
-            // OS versions. Export the system trust manager's public CA certs.
-            val tmf = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm())
-            tmf.init(null as KeyStore?)
-            val certs = (tmf.trustManagers.first { it is X509TrustManager } as X509TrustManager).acceptedIssuers
-            put("certificates", JSONArray(certs.map { cert ->
-                "-----BEGIN CERTIFICATE-----\n" + Base64.encodeToString(cert.encoded, Base64.NO_WRAP) + "\n-----END CERTIFICATE-----\n"
-            }))
-        }
-        // Keep stdin open until stopLocked. Parent death closes the pipe and
-        // causes the Go process to terminate even if onCleared never ran.
-        child.outputStream.write((bootstrap.toString() + "\n").toByteArray())
-        child.outputStream.flush()
-        trace?.mark("sidecar_bootstrap_sent")
-        val ready = startupReader.submit<String> { child.inputStream.bufferedReader().readLine() ?: throw IOException("Usenet engine exited before startup") }
-        try {
-            val record = JSONObject(ready.get(15, TimeUnit.SECONDS))
-            require(record.getInt("protocol") == 1)
-            val port = record.getInt("port"); require(port in 1..65535)
-            endpoint = "http://127.0.0.1:$port"; token = secret
-            UsenetEngineUrls.remember(port)
-            trace?.mark("sidecar_ready")
-        } catch (e: Exception) { ready.cancel(true); stopLocked(); throw UsenetPreparationException(context.getString(R.string.usenet_engine_start_failed), UsenetPreparationException.Scope.ENGINE) }
+        throw UsenetPreparationException(context.getString(R.string.usenet_engine_missing), UsenetPreparationException.Scope.ENGINE)
     }
 
     private suspend fun control(path: String, payload: JSONObject?, delete: Boolean = false): String {

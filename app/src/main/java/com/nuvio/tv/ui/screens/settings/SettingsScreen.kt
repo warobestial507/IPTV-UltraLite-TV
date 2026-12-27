@@ -1057,13 +1057,7 @@ private fun SettingsDetailPane(
     when (selectedCategory) {
         SettingsCategory.SEARCH -> searchPane()
         SettingsCategory.EXTRAS -> extrasPane()
-        SettingsCategory.VPN -> VpnSettingsContent(
-            initialFocusRequester = if (allowDetailAutofocus) {
-                contentFocusRequesters[SettingsCategory.VPN]
-            } else {
-                null
-            }
-        )
+        SettingsCategory.VPN -> Unit
         SettingsCategory.EXPERIENCE -> EssentialAdvancedSettingsContent(
             experienceModeViewModel = experienceModeViewModel,
             initialFocusRequester = if (allowDetailAutofocus) {
@@ -1086,14 +1080,7 @@ private fun SettingsDetailPane(
                 null
             }
         )
-        SettingsCategory.WATCH_PARTY -> PartySettingsContent(
-            onOpen = onNavigateToWatchParty,
-            initialFocusRequester = if (allowDetailAutofocus) {
-                contentFocusRequesters[SettingsCategory.WATCH_PARTY]
-            } else {
-                null
-            }
-        )
+        SettingsCategory.WATCH_PARTY -> Unit
         SettingsCategory.APPEARANCE -> ThemeSettingsContent(
             initialFocusRequester = if (allowDetailAutofocus) {
                 contentFocusRequesters[SettingsCategory.APPEARANCE]
@@ -1185,14 +1172,7 @@ private fun SettingsDetailPane(
                 null
             }
         )
-        SettingsCategory.ACCOUNT -> AccountSettingsInline(
-            onNavigateToAuthQrSignIn = onNavigateToAuthQrSignIn,
-            initialFocusRequester = if (allowDetailAutofocus) {
-                contentFocusRequesters[SettingsCategory.ACCOUNT]
-            } else {
-                null
-            }
-        )
+        SettingsCategory.ACCOUNT -> Unit
         SettingsCategory.TRACKING -> TrackingSettingsContent(
             initialFocusRequester = if (allowDetailAutofocus) {
                 contentFocusRequesters[SettingsCategory.TRACKING]
@@ -1200,7 +1180,7 @@ private fun SettingsDetailPane(
                 null
             }
         )
-        SettingsCategory.DEBUG -> DebugSettingsContent()
+        SettingsCategory.DEBUG -> Unit
         SettingsCategory.LIVE_TV -> LiveTvSettingsContent(
             page = LiveTvPage.HUB,
             initialFocusRequester = if (allowDetailAutofocus) {
@@ -1238,20 +1218,8 @@ private fun SettingsDetailPane(
                 null
             }
         )
-        SettingsCategory.MUSIC -> com.nuvio.tv.mediaextras.MusicSettingsCategoryContent(
-            initialFocusRequester = if (allowDetailAutofocus) {
-                contentFocusRequesters[SettingsCategory.MUSIC]
-            } else {
-                null
-            }
-        )
-        SettingsCategory.NUTUBE -> com.nuvio.tv.mediaextras.NuTubeSettingsCategoryContent(
-            initialFocusRequester = if (allowDetailAutofocus) {
-                contentFocusRequesters[SettingsCategory.NUTUBE]
-            } else {
-                null
-            }
-        )
+        SettingsCategory.MUSIC -> Unit
+        SettingsCategory.NUTUBE -> Unit
         SettingsCategory.REMOTE_BUTTONS -> com.nuvio.tv.remote.ui.RemoteButtonsSettingsContent(
             initialFocusRequester = if (allowDetailAutofocus) {
                 contentFocusRequesters[SettingsCategory.REMOTE_BUTTONS]
@@ -1420,19 +1388,6 @@ private fun IntegrationSettingsContent(
                                     }
                                 )
                             }
-                            item(key = "integration_hub_usenet") {
-                                SettingsActionRow(
-                                    title = stringResource(R.string.usenet_title),
-                                    subtitle = stringResource(R.string.settings_usenet_subtitle),
-                                    leadingIcon = Icons.Default.Dns,
-                                    onClick = { onSelectSection(IntegrationSettingsSection.Usenet) },
-                                    modifier = if (hubEntryTargetSection == IntegrationSettingsSection.Usenet) {
-                                        Modifier.focusRequester(hubEntryFocusRequester)
-                                    } else {
-                                        Modifier
-                                    }
-                                )
-                            }
                             item(key = "integration_hub_tmdb") {
                                 SettingsActionRow(
                                     title = "TMDB",
@@ -1485,9 +1440,7 @@ private fun IntegrationSettingsContent(
             )
         }
 
-        IntegrationSettingsSection.Usenet -> {
-            UsenetSettingsContent(initialFocusRequester = usenetFocusRequester)
-        }
+        IntegrationSettingsSection.Usenet -> Unit
 
         IntegrationSettingsSection.Tmdb -> {
             TmdbSettingsContent(

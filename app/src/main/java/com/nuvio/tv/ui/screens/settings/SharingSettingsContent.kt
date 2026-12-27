@@ -291,7 +291,7 @@ internal fun SharingSettingsContent(
                 }
                 SharingView.MAIN -> {
                     // Under its own heading the sync part always says where it stands.
-                    if (only != null && SharingSections.SYNC in only) item(key = "sync_status") { SettingsNote(syncStatus) }
+                    if (false) item(key = "sync_status") { SettingsNote(syncStatus) }
                     // ------------------------------------------------ Profiles
                     if (only == null) sectionHeader(SharingSections.PROFILES, context.getString(R.string.sharing_section_profiles), context.getString(R.string.sharing_section_profiles_summary),
                         Icons.Default.People, open, initialFocusRequester.takeUnless { headingFocus } ?: sectionRequester(SharingSections.PROFILES), ::toggle)
@@ -305,8 +305,8 @@ internal fun SharingSettingsContent(
                         }
                     }
                     // ------------------------------------------------ Sync to your other devices
-                    if (only == null) sectionHeader(SharingSections.SYNC, context.getString(R.string.sharing_group_sync), syncStatus, Icons.Default.Sync, open, sectionRequester(SharingSections.SYNC), ::toggle)
-                    if (SharingSections.SYNC in shown) {
+                    if (false) sectionHeader(SharingSections.SYNC, context.getString(R.string.sharing_group_sync), syncStatus, Icons.Default.Sync, open, sectionRequester(SharingSections.SYNC), ::toggle)
+                    if (false) {
                         if (cloud.available) {
                             when {
                                 !cloud.signedIn -> item(key = "cloud_sign_in") { SettingsNote(context.getString(R.string.iptv_settings_sign_in_to_your_nuvio_account_settings_account), indent) }
@@ -394,7 +394,7 @@ internal fun SharingSettingsContent(
                             item(key = "sync_unavailable") { SettingsNote(context.getString(R.string.iptv_settings_google_drive_sync_needs_to_be_set_up), indent) }
                         }
                     }
-                    if (SharingSections.SYNC in shown) item(key = "other_settings") {
+                    if (false) item(key = "other_settings") {
                         SettingsActionRow(context.getString(R.string.sharing_other_title), context.getString(R.string.sharing_other_summary),
                             onClick = { otherCategory = 0; view = SharingView.OTHERS }, modifier = indent.focusRequester(otherRow))
                     }

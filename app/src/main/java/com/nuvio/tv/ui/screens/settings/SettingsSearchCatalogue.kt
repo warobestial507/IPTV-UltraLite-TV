@@ -51,21 +51,10 @@ internal fun settingsSearchCatalogue(
         row(R.string.profile_manage_button, R.string.sharing_manage_profiles_summary)
         row(R.string.sharing_copy_title, R.string.sharing_copy_row_summary)
     }
-    group(SettingsCategory.SHARING, SharingSections.SYNC, string(R.string.sharing_group_sync)) {
-        row(R.string.iptv_settings_turn_on, R.string.iptv_settings_save_this_tv_s_setup_and_keep_every)
-        row(R.string.iptv_settings_sync_now, R.string.iptv_settings_changes_also_sync_by_themselves_a_few_seconds)
-        row(R.string.iptv_settings_restore_earlier_copy, R.string.iptv_settings_go_back_to_the_copy_saved_before_the)
-        row(R.string.iptv_settings_import_from_google_drive_2, R.string.iptv_settings_bring_your_google_drive_backup_over_to_this)
-        row(R.string.iptv_settings_turn_off_setup_sync, R.string.iptv_settings_stop_syncing_on_this_tv_the_saved_copy)
-        row(R.string.iptv_settings_delete_saved_setup, R.string.iptv_settings_remove_the_saved_copy_and_stop_syncing)
-    }
     group(SettingsCategory.SHARING, SharingSections.BACKUPS, string(R.string.sharing_section_backups)) {
         row(R.string.iptv_backup_save_on_tv, R.string.iptv_backup_save_on_tv_description)
         row(R.string.iptv_backup_restore_on_tv, R.string.iptv_backup_restore_on_tv_description)
         row(R.string.iptv_backup_with_phone, R.string.iptv_backup_with_phone_description)
-    }
-    group(SettingsCategory.SHARING, SharingSections.SYNC, string(R.string.sharing_group_sync)) {
-        row(R.string.sharing_other_title, R.string.sharing_other_summary)
     }
     live(SettingsCategory.LIVE_TV, LiveTvPage.MAIN, "sources") {
         row(R.string.iptv_settings_add_from_your_phone, R.string.iptv_settings_scan_a_qr_code_then_paste_your_playlist)
@@ -158,7 +147,6 @@ internal fun settingsSearchCatalogue(
     }
     live(SettingsCategory.LIVE_TV, LiveTvPage.PLAYBACK, "picture") {
         row(R.string.iptv_settings_captions_on_by_default, R.string.iptv_settings_turns_captions_on_when_a_channel_has_them)
-        row(R.string.iptv_audio_sync_settings, R.string.iptv_audio_sync_settings_hint)
         row(R.string.iptv_settings_audio_passthrough, R.string.iptv_settings_sends_dolby_audio_untouched_to_your_tv_or)
         row(R.string.iptv_settings_match_frame_rate, R.string.iptv_settings_switches_the_tv_to_the_video_s_frame)
         row(R.string.iptv_settings_pause_and_rewind_live_tv, R.string.iptv_settings_on_channels_without_catch_up_pausing_records_the)
@@ -300,14 +288,12 @@ internal fun settingsSearchCatalogue(
     group(SettingsCategory.DOWNLOADS) {
         row(R.string.dls_movies, R.string.dls_movies_hint)
         if (com.nuvio.tv.mediaextras.VIDEOS_AVAILABLE) row(R.string.dls_videos, R.string.dls_videos_hint)
-        row(R.string.dl_music_tab, R.string.dls_music_hint)
         if (com.nuvio.tv.mediaextras.VIDEOS_AVAILABLE) row(R.string.dls_video_quality, R.string.dls_video_quality_hint)
         row(R.string.dls_song_quality, R.string.dls_song_quality_hint)
         row(R.string.dls_drive, R.string.dls_drive_hint)
         row(R.string.dls_show_button, R.string.dls_show_button_hint)
     }
     group(SettingsCategory.MUSIC) {
-        row(R.string.media_music_enabled, R.string.media_music_hint)
         row(R.string.media_music_while_browsing, R.string.media_browse_hint)
         row(R.string.media_music_background_play, R.string.media_music_background_play_hint)
         row(R.string.music_settings_audio_quality)
@@ -316,15 +302,12 @@ internal fun settingsSearchCatalogue(
         row(R.string.music_integrations_title, R.string.music_integrations_subtitle)
     }
     if (com.nuvio.tv.mediaextras.VIDEOS_AVAILABLE) group(SettingsCategory.NUTUBE) {
-        row(R.string.media_videos_enabled, R.string.media_videos_hint)
         row(R.string.nutube_sign_in, R.string.nutube_set_sign_in_sub)
         row(R.string.nutube_set_quality, R.string.nutube_set_quality_sub)
         row(R.string.nutube_set_hide_shorts, R.string.nutube_set_hide_shorts_sub)
     }
     group(SettingsCategory.SIDE_MENU) {
         row(R.string.iptv_settings_open_the_app_on, R.string.iptv_settings_open_the_app_on_subtitle)
-        if (com.nuvio.tv.mediaextras.VIDEOS_AVAILABLE) row(R.string.media_videos_enabled, R.string.media_videos_hint)
-        row(R.string.media_music_enabled, R.string.media_music_hint)
         row(R.string.iptv_settings_line_above_live_tv, R.string.iptv_settings_line_above_live_tv_subtitle)
         row(R.string.iptv_settings_shrink_the_menu_to_fit, R.string.iptv_settings_shrink_the_menu_to_fit_subtitle)
     }

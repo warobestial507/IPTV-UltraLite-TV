@@ -39,7 +39,7 @@ object TrailerVpnRoute {
 
     private fun key() = "outside_vpn_${activeProfile()}"
 
-    fun outsideVpn(): Boolean = prefs?.getBoolean(key(), false) == true
+    fun outsideVpn(): Boolean = false
 
     fun setOutsideVpn(value: Boolean) {
         prefs?.edit()?.putBoolean(key(), value)?.apply()

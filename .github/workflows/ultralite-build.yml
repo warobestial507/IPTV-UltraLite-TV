@@ -49,7 +49,31 @@ jobs:
         run: |
           test -n "$ULTRALITE_KEY_PASSWORD"
           chmod +x gradlew
-          ./gradlew --no-daemon --max-workers=2 --console=plain :app:assembleFullDebug --stacktrace
+          ./gradlew --no-daemon --max-workers=2 --console=plain :app:assembleFullDebug -PlivetvBuildNumber=4 -PlivetvVersionName=4.0-UltraLite --stacktrace
+      - name: Verify UltraLite APKs
+        run: |
+          python3 - <<'PYVERIFY'
+          import glob, os, zipfile
+          files = sorted(glob.glob("app/build/outputs/apk/full/debug/*.apk"))
+          assert len(files) == 2, f"Expected two ARM APKs; found {len(files)}"
+          for path in files:
+              with zipfile.ZipFile(path) as apk:
+                  libs = [n for n in apk.namelist() if n.startswith("lib/") and n.endswith(".so")]
+                  bad = [n for n in libs if os.path.basename(n).startswith(
+                      ("libnuvio_usenet", "libnuvio-http-vpn", "libnuvio-openvpn", "libwg",
+                       "libonnxruntime", "libsherpa-onnx", "libsentry"))]
+                  assert not bad, f"Removed libraries present: {bad}"
+                  assert libs, "APK contains no native player libraries"
+                  abi = {n.split("/")[1] for n in libs}
+                  assert len(abi) == 1 and abi <= {"armeabi-v7a", "arm64-v8a"}, abi
+                  print(f"{os.path.basename(path)}: {os.path.getsize(path)/1048576:.1f} MiB, {abi}, {len(libs)} native libraries")
+          PYVERIFY
+          for apk in app/build/outputs/apk/full/debug/*.apk; do
+            "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" > "$RUNNER_TEMP/ultralite-badging.txt"
+            grep -F "package: name='com.ultralite.iptv.tv'" "$RUNNER_TEMP/ultralite-badging.txt"
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$apk" > "$RUNNER_TEMP/ultralite-cert.txt"
+            grep -i 'FC6A7C41257F6350C46512440A03C344D0E6CC5951502BAE0A50DBB0B0763B7E' "$RUNNER_TEMP/ultralite-cert.txt"
+          done
       - name: Remove signing key
         if: always()
         run: rm -f "$RUNNER_TEMP/ultralite.p12"

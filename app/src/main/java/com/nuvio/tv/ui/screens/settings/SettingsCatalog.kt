@@ -48,12 +48,10 @@ internal fun visibleSettingsCategories(
     isWatchPartyAvailable: Boolean = false
 ): List<SettingsCategory> = SettingsCategory.entries.filter { category ->
     when (category) {
-        SettingsCategory.ACCOUNT -> isPrimaryProfile
+        SettingsCategory.ACCOUNT, SettingsCategory.WATCH_PARTY, SettingsCategory.VPN,
+        SettingsCategory.MUSIC, SettingsCategory.NUTUBE, SettingsCategory.DEBUG -> false
         SettingsCategory.PROFILES -> isPrimaryProfile
-        SettingsCategory.WATCH_PARTY -> isWatchPartyAvailable
-        SettingsCategory.DEBUG -> isDebugBuild && !isEssentialMode
         SettingsCategory.EXPERIENCE -> false
-        SettingsCategory.NUTUBE -> com.nuvio.tv.mediaextras.VIDEOS_AVAILABLE
         else -> true
     }
 }

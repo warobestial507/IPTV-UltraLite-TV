@@ -75,7 +75,7 @@ fun SideMenuSettingsContent(initialFocusRequester: FocusRequester? = null) {
     val pickStartFirstNotice = stringResource(R.string.iptv_settings_pick_another_page_first)
     val menuOrderPutBackNotice = stringResource(R.string.iptv_settings_menu_order_put_back)
 
-    val order = SideMenuPages.order(s.sideMenuOrder).filter { it != SideMenuPages.VIDEOS || com.nuvio.tv.mediaextras.VIDEOS_AVAILABLE }
+    val order = SideMenuPages.order(s.sideMenuOrder).filter { it != SideMenuPages.VIDEOS && it != SideMenuPages.MUSIC }
     val hidden = SideMenuPages.hidden(s.sideMenuHidden)
     val startRoute = com.nuvio.tv.livetv.startup.StartPage.routeFor(s, sportsSettings.showInSidebar)
     fun move(id: String, by: Int) {
