@@ -196,7 +196,7 @@ class LayoutPreferenceDataStore @Inject constructor(
     }
 
     val hasChosenLayout: Flow<Boolean> = profileFlow { prefs ->
-        prefs[hasChosenKey] ?: false
+        prefs[hasChosenKey] ?: true
     }
 
     val heroCatalogSelections: Flow<List<String>> = profileFlow { prefs ->

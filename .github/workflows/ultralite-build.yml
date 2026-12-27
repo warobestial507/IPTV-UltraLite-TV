@@ -35,10 +35,24 @@ jobs:
         run: |
           printf '%s\n' 'INTRODB_API_URL=https://api.introdb.app/' 'DOVI_NATIVE_ENABLED=true' 'DOVI_EXTRACTOR_HOOK_READY=true' 'DOVI_ENABLE_REAL_LINK=true' 'DOVI_LIBDOVI_PREBUILT_ROOT=DV7/libdovi' > local.properties
           cp local.properties local.dev.properties
-      - name: Build APK
+      - name: Prepare signing key
+        env:
+          ULTRALITE_KEYSTORE: ${{ secrets.ULTRALITE_KEYSTORE }}
         run: |
+          umask 077
+          test -n "$ULTRALITE_KEYSTORE"
+          printf '%s' "$ULTRALITE_KEYSTORE" | base64 --decode > "$RUNNER_TEMP/ultralite.p12"
+      - name: Build APK
+        env:
+          ULTRALITE_KEYSTORE_PATH: ${{ runner.temp }}/ultralite.p12
+          ULTRALITE_KEY_PASSWORD: ${{ secrets.ULTRALITE_KEY_PASSWORD }}
+        run: |
+          test -n "$ULTRALITE_KEY_PASSWORD"
           chmod +x gradlew
           ./gradlew --no-daemon --max-workers=2 --console=plain :app:assembleFullDebug --stacktrace
+      - name: Remove signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/ultralite.p12"
       - uses: actions/upload-artifact@v4
         with:
           name: IPTV-UltraLite-Debug

@@ -237,6 +237,13 @@ android {
     }
 
     signingConfigs {
+        create("ultralite") {
+            storeFile = file(System.getenv("ULTRALITE_KEYSTORE_PATH") ?: "/root/iptv-signing/signing.p12")
+            storePassword = System.getenv("ULTRALITE_KEY_PASSWORD")
+            keyAlias = "ultralite"
+            keyPassword = System.getenv("ULTRALITE_KEY_PASSWORD")
+            storeType = "PKCS12"
+        }
         create("release") {
             keyAlias = releaseKeyAliasValue
             keyPassword = releaseKeyPasswordValue
@@ -249,7 +256,7 @@ android {
         debug {
             buildConfigField("boolean", "FAST_TS_REWIND",
                 (providers.gradleProperty("fastTsRewind").orNull?.toBoolean() ?: true).toString())
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("ultralite")
             isDebuggable = parseBooleanProperty(providers.gradleProperty("debuggable").orNull)
             isMinifyEnabled = false
 
