@@ -1,0 +1,43 @@
+name: IPTV UltraLite Cloud Build
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.3'
+          cache: false
+      - name: Resources
+        run: |
+          free -h
+          df -h
+          nproc
+      - name: Android SDK
+        run: |
+          sdkmanager --install 'platforms;android-36' 'build-tools;36.0.0' 'build-tools;35.0.0' 'ndk;29.0.14206865' 'cmake;3.22.1'
+      - name: Local configuration
+        run: |
+          printf '%s\n' 'INTRODB_API_URL=https://api.introdb.app/' 'DOVI_NATIVE_ENABLED=true' 'DOVI_EXTRACTOR_HOOK_READY=true' 'DOVI_ENABLE_REAL_LINK=true' 'DOVI_LIBDOVI_PREBUILT_ROOT=DV7/libdovi' > local.properties
+          cp local.properties local.dev.properties
+      - name: Build APK
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon --max-workers=2 --console=plain :app:assembleFullDebug --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IPTV-UltraLite-Debug
+          path: app/build/outputs/apk/full/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7
