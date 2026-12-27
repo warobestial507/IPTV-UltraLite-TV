@@ -90,14 +90,14 @@ class AuthManager @Inject constructor(
     private val sessionValidator = AuthSessionValidator(auth)
     private val authHttpClient = if (serverConfiguration.isCustom) customServerHttpClient else httpClient
 
-    private val _authState = MutableStateFlow<AuthState>(AuthState.Loading)
+    private val _authState = MutableStateFlow<AuthState>(AuthState.SignedOut)
     val authState: StateFlow<AuthState> = _authState.asStateFlow()
 
     private var cachedEffectiveUserId: String? = null
     private var cachedEffectiveUserSourceUserId: String? = null
 
     init {
-        observeSessionStatus()
+        // UltraLite: local startup does not observe remote account sessions.
         scope.launch { File(context.filesDir, "auth_diagnostics_queue.jsonl").delete() }
     }
 
